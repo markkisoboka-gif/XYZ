@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes"/>
+  <meta name="theme-color" content="#000000"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>TradePrediction</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{font-family:'Inter','Helvetica Neue',Arial,sans-serif;background:#fff;max-width:430px;margin:0 auto;min-height:100vh;}
+    button{font-family:inherit;}
+    .clock{background:#000;color:#fff;padding:10px 16px;text-align:center;font-size:11px;letter-spacing:.3px;}
+    .pricebar{background:#111;color:#888;padding:3px 16px;text-align:center;font-size:10px;}
+    .back-btn{display:flex;align-items:center;gap:5px;background:none;border:none;font-size:15px;font-weight:700;color:#111;padding:12px 16px;border-bottom:1px solid #f3f4f6;width:100%;text-align:left;cursor:pointer;}
+    .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid #e5e7eb;display:flex;z-index:100;}
+    .nav-btn{flex:1;background:none;border:none;padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;cursor:pointer;}
+    .nav-icon{font-size:20px;}
+    .nav-label{font-size:10px;color:#9ca3af;}
+    .nav-label.active{color:#000;font-weight:700;}
+    .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111;color:#fff;border-radius:8px;padding:10px 16px;font-size:13px;z-index:999;max-width:380px;text-align:center;display:none;box-shadow:0 4px 20px rgba(0,0,0,.3);}
+    .page{display:none;padding:16px;padding-bottom:80px;}
+    .page.active{display:block;}
+    .slabel{font-size:11px;font-weight:700;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin:12px 0 6px;display:block;}
+    .primary-btn{width:100%;padding:16px 0;background:#000;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px;}
+    .primary-btn:disabled{background:#e5e7eb;color:#9ca3af;cursor:not-allowed;}
+    .dir-btn{flex:1;padding:16px 0;border:2px solid #e5e7eb;border-radius:10px;font-size:18px;font-weight:800;background:#fff;cursor:pointer;}
+    .dir-btn.up{color:#16a34a;}
+    .dir-btn.up.sel{border-color:#16a34a;background:#f0fdf4;}
+    .dir-btn.down{color:#dc2626;}
+    .dir-btn.down.sel{border-color:#dc2626;background:#fef2f2;}
+    .stepper{display:flex;align-items:center;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;}
+    .stepper-btn{background:#f9fafb;border:none;padding:14px 18px;font-size:22px;font-weight:700;color:#374151;cursor:pointer;}
+    .stepper-val{flex:1;text-align:center;font-size:17px;font-weight:700;}
+    .quick-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}
+    .qbtn{flex:1;background:#f3f4f6;border:none;border-radius:6px;padding:7px 2px;font-size:11px;font-weight:600;cursor:pointer;min-width:40px;}
+    .trade-ticket{border-radius:12px;padding:14px;margin-bottom:10px;}
+    .win-ticket{background:#f0fdf4;border:1px solid #bbf7d0;}
+    .loss-ticket{background:#fef2f2;border:1px solid #fecaca;}
+    .neutral-ticket{background:#f9fafb;border:1px solid #e5e7eb;}
+  </style>
+</head>
+<body>
+
+<div class="clock" id="clock"></div>
+<div class="pricebar" id="price-status">Loading live prices...</div>
+<div id="back-bar" style="display:none">
+  <button class="back-btn" id="back-btn">&#8249; <span id="back-label">Home</span></button>
+</div>
+
+<!-- HOME PAGE -->
+<div class="page" id="page-home">
+  <p style="font-size:12px;font-weight:600;color:#6b7280;margin:0 0 4px;letter-spacing:1px;text-transform:uppercase">Total Portfolio</p>
+  <div style="font-size:34px;font-weight:800;letter-spacing:-1px;margin:0 0 2px" id="home-total"></div>
+  <div style="font-size:13px;font-weight:600;margin-bottom:4px" id="home-pnl"></div>
+  <div style="font-size:12px;color:#9ca3af;margin-bottom:16px" id="home-positions"></div>
+  <span class="slabel">Indices</span>
+  <div id="home-indices"></div>
+  <span class="slabel" style="margin-top:16px">Commodities</span>
+  <div id="home-commodities"></div>
+  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #f3f4f6;text-align:center">
+    <button onclick="resetConfirm()" style="background:none;border:1px solid #e5e7eb;border-radius:8px;padding:8px 20px;font-size:12px;color:#9ca3af;cursor:pointer">Reset Platform</button>
+  </div>
+</div>
+
+<!-- MARKETS PAGE -->
+<div class="page" id="page-markets">
+  <h2 style="font-size:18px;font-weight:800;margin:0 0 4px">Markets</h2>
+  <p style="font-size:12px;color:#6b7280;margin:0 0 16px">Tap an asset to view details</p>
+  <span class="slabel">Indices</span>
+  <div id="markets-indices"></div>
+  <span class="slabel" style="margin-top:16px">Commodities</span>
+  <div id="markets-commodities"></div>
+</div>
+
+<!-- ASSET DETAIL PAGE -->
+<div class="page" id="page-detail">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+    <span style="font-size:32px" id="d-flag"></span>
+    <div>
+      <h2 style="font-size:20px;font-weight:800;margin:0" id="d-name"></h2>
+      <div style="font-size:12px;color:#6b7280" id="d-meta"></div>
+    </div>
+  </div>
+  <div style="background:#f9fafb;border-radius:12px;padding:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Balance</div>
+      <div style="font-size:22px;font-weight:800" id="d-balance"></div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">P&L</div>
+      <div style="font-size:16px;font-weight:700" id="d-pnl"></div>
+    </div>
+  </div>
+  <div style="background:#f9fafb;border-radius:12px;padding:14px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div>
+        <div style="font-size:28px;font-weight:800" id="d-price"></div>
+        <div style="font-size:13px;font-weight:600" id="d-change"></div>
+      </div>
+      <div style="font-size:11px;color:#9ca3af">5-Day Chart</div>
+    </div>
+    <div id="d-chart"></div>
+  </div>
+  <div id="d-tenday"></div>
+  <button class="primary-btn" id="d-trade-btn">Trade</button>
+</div>
+
+<!-- TRADE FORM PAGE -->
+<div class="page" id="page-trade-form">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+    <span style="font-size:28px" id="tf-flag"></span>
+    <div>
+      <h2 style="font-size:18px;font-weight:800;margin:0" id="tf-name"></h2>
+      <div style="font-size:12px;color:#6b7280" id="tf-meta"></div>
+    </div>
+  </div>
+  <div style="background:#f9fafb;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between">
+    <span style="font-size:12px;color:#6b7280">Available Balance</span>
+    <span style="font-size:13px;font-weight:700" id="tf-balance"></span>
+  </div>
+  <div style="background:#f9fafb;border-radius:12px;padding:14px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div>
+        <div style="font-size:26px;font-weight:800" id="tf-price"></div>
+        <div style="font-size:13px;font-weight:600" id="tf-change"></div>
+      </div>
+      <div style="font-size:11px;color:#9ca3af">Current Price</div>
+    </div>
+  </div>
+  <div style="margin-bottom:14px">
+    <label style="font-size:12px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:8px">Your Prediction</label>
+    <div style="display:flex;gap:10px">
+      <button id="btn-up" class="dir-btn up" onclick="setDir('UP')">▲ UP<div id="odds-up" style="font-size:11px;font-weight:600;margin-top:4px;color:#6b7280">—</div></button>
+      <button id="btn-down" class="dir-btn down" onclick="setDir('DOWN')">▼ DOWN<div id="odds-down" style="font-size:11px;font-weight:600;margin-top:4px;color:#6b7280">—</div></button>
+    </div>
+    <div style="font-size:10px;color:#9ca3af;text-align:center;margin-top:6px">Odds reflect current market volatility · refreshed each visit</div>
+  </div>
+  <div style="margin-bottom:14px">
+    <label style="font-size:12px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px" id="tf-unit-label">Units</label>
+    <div class="stepper">
+      <button class="stepper-btn" onclick="changeUnits(-1)">−</button>
+      <div class="stepper-val" id="units-display">1</div>
+      <button class="stepper-btn" onclick="changeUnits(1)">+</button>
+    </div>
+    <div class="quick-btns">
+      <button class="qbtn" onclick="setUnits(0.01)">0.01</button>
+      <button class="qbtn" onclick="setUnits(0.1)">0.1</button>
+      <button class="qbtn" onclick="setUnits(0.5)">0.5</button>
+      <button class="qbtn" onclick="setUnits(1)">1</button>
+      <button class="qbtn" onclick="setUnits(5)">5</button>
+      <button class="qbtn" onclick="setUnits(10)">10</button>
+    </div>
+  </div>
+  <div style="margin-bottom:4px">
+    <label style="font-size:12px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px">Stake (USD)</label>
+    <div class="stepper">
+      <button class="stepper-btn" onclick="changeStake(-1000)">−</button>
+      <div class="stepper-val" id="stake-display">$0</div>
+      <button class="stepper-btn" onclick="changeStake(1000)">+</button>
+    </div>
+    <div class="quick-btns">
+      <button class="qbtn" onclick="setStake(1000)">$1K</button>
+      <button class="qbtn" onclick="setStake(5000)">$5K</button>
+      <button class="qbtn" onclick="setStake(10000)">$10K</button>
+      <button class="qbtn" onclick="setStake(50000)">$50K</button>
+      <button class="qbtn" onclick="setStake(100000)">$100K</button>
+      <button class="qbtn" onclick="setStake(500000)">$500K</button>
+    </div>
+  </div>
+  <div style="margin-bottom:4px">
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#6b7280;margin-top:10px;padding:10px;background:#f9fafb;border-radius:8px;">
+      <span>Cost: <strong id="tf-cost">$0.00</strong></span>
+      <span>Balance after: <strong id="tf-after"></strong></span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <div style="flex:1;padding:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;text-align:center;">
+        <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:2px">If UP &amp; correct</div>
+        <strong id="tf-win-up" style="font-size:15px;color:#16a34a;">+$0.00</strong>
+      </div>
+      <div style="flex:1;padding:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;text-align:center;">
+        <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:2px">If DOWN &amp; correct</div>
+        <strong id="tf-win-down" style="font-size:15px;color:#16a34a;">+$0.00</strong>
+      </div>
+    </div>
+    <div style="margin-top:8px;padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;text-align:center;">
+      <span style="font-size:12px;color:#6b7280;">If wrong (either direction): </span>
+      <strong id="tf-loss" style="font-size:14px;color:#dc2626;">-$0.00</strong>
+    </div>
+  </div>
+  <div style="font-size:11px;color:#9ca3af;margin-bottom:12px" id="tf-max"></div>
+  <button class="primary-btn" id="tf-submit" onclick="submitTrade()" disabled>Complete all fields</button>
+</div>
+
+<!-- TRADE TICKET PAGE -->
+<div class="page" id="page-ticket">
+  <h2 style="font-size:18px;font-weight:800;margin:0 0 16px">Trade Confirmation</h2>
+  <div id="ticket-content"></div>
+</div>
+
+<!-- POSITIONS PAGE -->
+<div class="page" id="page-positions">
+  <h2 style="font-size:18px;font-weight:800;margin:0 0 4px">Open Positions</h2>
+  <p style="font-size:12px;color:#6b7280;margin:0 0 16px" id="pos-count"></p>
+  <div id="pos-list"></div>
+</div>
+
+<!-- P&L PAGE -->
+<div class="page" id="page-history">
+  <h2 style="font-size:18px;font-weight:800;margin:0 0 16px">P&L</h2>
+  <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin-bottom:16px">
+    <div style="font-size:12px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Calculate Performance</div>
+    <div style="margin-bottom:10px">
+      <label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px">Asset</label>
+      <select id="perf-asset" onchange="perfResult=null;renderPerfResult()" style="width:100%;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;background:#fff;"></select>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <div style="flex:1"><label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px">From</label>
+      <input type="date" id="perf-from" style="width:100%;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;"/></div>
+      <div style="flex:1"><label style="font-size:11px;color:#6b7280;display:block;margin-bottom:4px">To</label>
+      <input type="date" id="perf-to" style="width:100%;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;"/></div>
+    </div>
+    <button onclick="calcPerf()" style="width:100%;padding:10px 0;background:#000;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer">Calculate</button>
+    <div id="perf-result"></div>
+  </div>
+  <div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Trade History</div>
+  <div id="history-list"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn" onclick="showPage('home')"><span class="nav-icon">⊞</span><span class="nav-label" id="nl-home">Home</span></button>
+  <button class="nav-btn" onclick="showPage('markets')"><span class="nav-icon">📈</span><span class="nav-label" id="nl-markets">Markets</span></button>
+  <button class="nav-btn" onclick="showPage('positions')" style="position:relative"><span class="nav-icon">📂</span><span class="nav-label" id="nl-positions">Open</span><span id="trade-badge" style="display:none;position:absolute;top:6px;right:20%;background:#dc2626;color:#fff;border-radius:10px;font-size:9px;padding:1px 5px;font-weight:700"></span></button>
+  <button class="nav-btn" onclick="showPage('history')"><span class="nav-icon">📊</span><span class="nav-label" id="nl-history">P&L</span></button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Assets ────────────────────────────────────────────────────────────────────
+const INDICES=[
+  {id:"FTSE",name:"FTSE 100",unit:"Units",close:"16:30",closeHour:16,closeMin:30,tz:"Europe/London",flag:"🇬🇧"},
+  {id:"DAX", name:"DAX 40",  unit:"Units",close:"17:30",closeHour:17,closeMin:30,tz:"Europe/Berlin",flag:"🇩🇪"},
+  {id:"CAC", name:"CAC 40",  unit:"Units",close:"17:30",closeHour:17,closeMin:30,tz:"Europe/Paris",flag:"🇫🇷"},
+  {id:"SPX", name:"S&P 500", unit:"Units",close:"16:00",closeHour:16,closeMin:0,tz:"America/New_York",flag:"🇺🇸"},
+  {id:"ASX", name:"ASX 200", unit:"Units",close:"16:00",closeHour:16,closeMin:0,tz:"Australia/Sydney",flag:"🇦🇺"},
+  {id:"NKY", name:"Nikkei",  unit:"Units",close:"15:30",closeHour:15,closeMin:30,tz:"Asia/Tokyo",flag:"🇯🇵"},
+];
+const COMMODITIES=[
+  {id:"GOLD",  name:"Gold",        unit:"Contracts",close:"13:30",closeHour:13,closeMin:30,tz:"America/New_York",flag:"🥇"},
+  {id:"SILVER",name:"Silver",      unit:"Contracts",close:"13:29",closeHour:13,closeMin:29,tz:"America/New_York",flag:"🥈"},
+  {id:"BRENT", name:"Brent Crude", unit:"Contracts",close:"19:30",closeHour:19,closeMin:30,tz:"Europe/London",flag:"🛢️"},
+  {id:"WTI",   name:"WTI Crude",   unit:"Contracts",close:"14:30",closeHour:14,closeMin:30,tz:"America/New_York",flag:"⛽"},
+];
+const ALL=[...INDICES,...COMMODITIES];
+const INITIAL=1000000;
+const BASE={FTSE:8245.5,DAX:18732.2,CAC:7654.3,SPX:5423.8,ASX:7823.4,NKY:38654,GOLD:2341.5,SILVER:29.85,BRENT:82.4,WTI:78.2};
+
+// Yahoo Finance symbols
+const YAHOO={FTSE:'^FTSE',DAX:'^GDAXI',CAC:'^FCHI',SPX:'^GSPC',ASX:'^AXJO',NKY:'^N225',GOLD:'GC=F',SILVER:'SI=F',BRENT:'BZ=F',WTI:'CL=F'};
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let balances={},trades=[],history=[],prices={};
+let currentPage='home';
+let pageStack=['home'];
+let currentDetailAsset=null;
+let currentTradeAsset=null;
+let tradeDirection=null;
+let tradeUnits=1;
+let tradeStake=0;
+let perfResult=null;
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+function save(k,v){try{localStorage.setItem('tp_'+k,JSON.stringify(v));}catch(e){}}
+function load(k,d){try{const v=localStorage.getItem('tp_'+k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function initBalances(){const b={};ALL.forEach(a=>{b[a.id]=INITIAL;});return b;}
+function loadData(){
+  balances=load('balances',initBalances());
+  trades=load('trades',[]);
+  history=load('history',[]);
+}
+
+// ── Price fetching ─────────────────────────────────────────────────────────────
+function genHistory(base){
+  const h=[];let price=base*(0.97+Math.random()*0.06);
+  const today=new Date();
+  for(let i=9;i>=0;i--){
+    const change=(Math.random()-0.48)*base*0.012;
+    price=Math.max(price+change,base*0.85);
+    const d=new Date(today);d.setDate(today.getDate()-i);
+    if(d.getDay()===0)d.setDate(d.getDate()-2);
+    if(d.getDay()===6)d.setDate(d.getDate()-1);
+    h.push({price:parseFloat(price.toFixed(2)),date:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})});
+  }
+  return h;
+}
+
+async function fetchPrice(assetId){
+  const symbol=encodeURIComponent(YAHOO[assetId]);
+  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=14d`;
+  const proxy=`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+  try{
+    const res=await fetch(proxy);
+    const data=await res.json();
+    const parsed=JSON.parse(data.contents);
+    const result=parsed?.chart?.result?.[0];
+    if(!result)return null;
+    const closes=result.indicators?.quote?.[0]?.close??[];
+    const timestamps=result.timestamp??[];
+    const valid=closes.map((c,i)=>({price:c,ts:timestamps[i]})).filter(x=>x.price!=null);
+    if(!valid.length)return null;
+    const current=valid[valid.length-1].price;
+    const history=valid.slice(-10).map(x=>({
+      price:parseFloat(x.price.toFixed(2)),
+      date:new Date(x.ts*1000).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})
+    }));
+    const prev=valid[valid.length-2]?.price??current;
+    const change=parseFloat((((current-prev)/prev)*100).toFixed(2));
+    return{current:parseFloat(current.toFixed(2)),history,change};
+  }catch(e){return null;}
+}
+
+async function fetchAllPrices(){
+  const el=document.getElementById('price-status');
+  if(el)el.textContent='Updating prices...';
+  const results=await Promise.all(ALL.map(a=>fetchPrice(a.id)));
+  let updated=0;
+  ALL.forEach((a,i)=>{
+    if(results[i]){prices[a.id]=results[i];updated++;}
+  });
+  if(el)el.textContent=updated===ALL.length?'Live prices ✓':`Live prices (${updated}/${ALL.length}) ✓`;
+  if(currentPage==='home')renderHome();
+  else if(currentPage==='markets')renderMarkets();
+  else if(currentPage==='detail')renderDetail(currentDetailAsset);
+}
+
+function initPrices(){
+  ALL.forEach(a=>{
+    const base=BASE[a.id];
+    prices[a.id]={current:parseFloat((base*(0.998+Math.random()*0.004)).toFixed(2)),history:genHistory(base),change:parseFloat(((Math.random()-0.48)*1.2).toFixed(2))};
+  });
+  fetchAllPrices();
+}
+
+// ── Settlement time helper ─────────────────────────────────────────────────────
+function getSettlementTime(asset){
+  // Returns the next settlement timestamp for this asset
+  const now=new Date();
+  const assetNow=new Date(now.toLocaleString('en-US',{timeZone:asset.tz}));
+  const settleDate=new Date(assetNow);
+  settleDate.setHours(asset.closeHour,asset.closeMin,0,0);
+  // If settlement has already passed today, set to tomorrow
+  if(assetNow>settleDate){
+    settleDate.setDate(settleDate.getDate()+1);
+    // Skip weekends
+    if(settleDate.getDay()===6)settleDate.setDate(settleDate.getDate()+2);
+    if(settleDate.getDay()===0)settleDate.setDate(settleDate.getDate()+1);
+  }
+  // Convert back to UTC timestamp
+  const diff=now.getTime()-assetNow.getTime();
+  return settleDate.getTime()+diff;
+}
+
+function getSettlementLabel(asset){
+  const now=new Date();
+  const assetNow=new Date(now.toLocaleString('en-US',{timeZone:asset.tz}));
+  const settleDate=new Date(assetNow);
+  settleDate.setHours(asset.closeHour,asset.closeMin,0,0);
+  if(assetNow>settleDate){
+    settleDate.setDate(settleDate.getDate()+1);
+    if(settleDate.getDay()===6)settleDate.setDate(settleDate.getDate()+2);
+    if(settleDate.getDay()===0)settleDate.setDate(settleDate.getDate()+1);
+    return`Tomorrow ${asset.close}`;
+  }
+  return`Today ${asset.close}`;
+}
+
+// ── Formatters ────────────────────────────────────────────────────────────────
+const fmt=n=>n!=null?n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+const fmtCcy=n=>'$'+fmt(n);
+const pnlColor=n=>n>=0?'#16a34a':'#dc2626';
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+function updateClock(){
+  const el=document.getElementById('clock');
+  if(el)el.textContent=new Date().toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' GMT/BST';
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  if(!t)return;
+  t.textContent=msg;t.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.style.display='none';},5000);
+}
+
+// ── SVG helpers ───────────────────────────────────────────────────────────────
+function sparkSVG(hist,color){
+  if(!hist?.length)return'';
+  const pp=hist.map(h=>h.price);
+  const min=Math.min(...pp),max=Math.max(...pp),range=max-min||1;
+  const w=80,h=32,pad=4;
+  const pts=pp.map((p,i)=>{const x=pad+(i/(pp.length-1))*(w-2*pad);const y=h-pad-((p-min)/range)*(h-2*pad);return x+','+y;}).join(' ');
+  return`<svg width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+}
+
+function chartSVG(hist){
+  if(!hist?.length)return'';
+  const pp=hist.slice(-5).map(h=>h.price);
+  const min=Math.min(...pp)*0.999,max=Math.max(...pp)*1.001,range=max-min||1;
+  const W=320,H=120,pL=60,pR=12,pT=12,pB=28,iW=W-pL-pR,iH=H-pT-pB;
+  const toX=i=>pL+(i/(pp.length-1))*iW;
+  const toY=p=>pT+iH-((p-min)/range)*iH;
+  const pts=pp.map((p,i)=>toX(i)+','+toY(p)).join(' ');
+  const days=['5d ago','4d ago','3d ago','2d ago','Today'];
+  const isUp=pp[pp.length-1]>=pp[0];
+  const lc=isUp?'#16a34a':'#dc2626';
+  const ticks=[min,(min+max)/2,max];
+  let svg=`<svg width="100%" viewBox="0 0 ${W} ${H}">`;
+  ticks.forEach(v=>{const y=toY(v);svg+=`<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="3,3"/><text x="${pL-4}" y="${y+4}" text-anchor="end" font-size="9" fill="#6b7280">${fmt(v)}</text>`;});
+  svg+=`<polyline points="${pts}" fill="none" stroke="${lc}" stroke-width="2" stroke-linejoin="round"/>`;
+  pp.forEach((p,i)=>{svg+=`<circle cx="${toX(i)}" cy="${toY(p)}" r="3" fill="${lc}"/>`;});
+  days.forEach((d,i)=>{svg+=`<text x="${toX(i)}" y="${H-6}" text-anchor="middle" font-size="9" fill="#6b7280">${d}</text>`;});
+  return svg+'</svg>';
+}
+
+function tenDayHTML(hist){
+  if(!hist?.length)return'';
+  let html=`<div style="background:#f9fafb;border-radius:12px;padding:14px;margin-bottom:16px">
+    <div style="font-size:12px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">10-Day Price History</div>
+    <div style="display:flex;justify-content:space-between;border-bottom:1px solid #e5e7eb;padding-bottom:6px;margin-bottom:4px">
+      <span style="font-size:11px;font-weight:700;color:#9ca3af;flex:1">Date</span>
+      <span style="font-size:11px;font-weight:700;color:#9ca3af;text-align:right;flex:1">Close/Settlement</span>
+      <span style="font-size:11px;font-weight:700;color:#9ca3af;text-align:right;min-width:80px">Move</span>
+    </div>`;
+  const rev=[...hist].reverse();
+  rev.forEach((entry,i)=>{
+    const prev=rev[i+1];
+    const up=prev?entry.price>=prev.price:null;
+    const diff=prev?entry.price-prev.price:null;
+    html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:${i<rev.length-1?'1px solid #f3f4f6':'none'}">
+      <span style="font-size:12px;color:${i===0?'#111':'#6b7280'};font-weight:${i===0?700:400};flex:1">${i===0?'Today':entry.date}</span>
+      <span style="font-size:13px;font-weight:${i===0?800:600};text-align:right;flex:1">${fmt(entry.price)}</span>
+      <span style="font-size:12px;font-weight:600;text-align:right;min-width:80px;color:${up===null?'#9ca3af':up?'#16a34a':'#dc2626'}">${up===null?'—':(up?'▲':'▼')+' '+fmt(Math.abs(diff))}</span>
+    </div>`;
+  });
+  return html+'</div>';
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showPage(pageId,pushStack=true){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const target=document.getElementById('page-'+pageId);
+  if(target)target.classList.add('active');
+  currentPage=pageId;
+  if(pushStack)pageStack.push(pageId);
+  const navMap={home:'home',markets:'markets','trade-form':'home',ticket:'home',positions:'positions',history:'history',detail:'home'};
+  const activeNav=navMap[pageId]||'home';
+  ['home','markets','positions','history'].forEach(id=>{
+    const el=document.getElementById('nl-'+id);
+    if(el)el.className='nav-label'+(activeNav===id?' active':'');
+  });
+  const backBar=document.getElementById('back-bar');
+  if(pageStack.length>1){
+    backBar.style.display='block';
+    const prev=pageStack[pageStack.length-2];
+    const labels={home:'Home',markets:'Markets',detail:'Back',positions:'Open',history:'P&L','trade-form':'Back',ticket:'Open'};
+    document.getElementById('back-label').textContent=labels[prev]||'Back';
+  } else {
+    backBar.style.display='none';
+  }
+  const badge=document.getElementById('trade-badge');
+  if(badge){
+    if(trades.length>0){badge.style.display='block';badge.textContent=trades.length;}
+    else badge.style.display='none';
+  }
+  if(pageId==='home')renderHome();
+  else if(pageId==='markets')renderMarkets();
+  else if(pageId==='positions')renderPositions();
+  else if(pageId==='history')renderHistory();
+}
+
+function goBack(){
+  if(pageStack.length>1){
+    pageStack.pop();
+    const prev=pageStack[pageStack.length-1];
+    showPage(prev,false);
+  }
+}
+
+function goToDetail(assetId){
+  currentDetailAsset=assetId;
+  pageStack.push('detail');
+  showPage('detail',false);
+  renderDetail(assetId);
+}
+
+function goToTradeForm(assetId){
+  currentTradeAsset=assetId;
+  tradeDirection=null;tradeUnits=1;tradeStake=0;
+  pageStack.push('trade-form');
+  showPage('trade-form',false);
+  populateTradeForm(assetId);
+}
+
+// ── Render functions ──────────────────────────────────────────────────────────
+function renderHome(){
+  const total=Object.values(balances).reduce((s,b)=>s+b,0);
+  const el=id=>document.getElementById(id);
+  if(el('home-total'))el('home-total').textContent=fmtCcy(total);
+  if(el('home-pnl'))el('home-pnl').textContent='';
+  if(el('home-positions'))el('home-positions').textContent=trades.length+' open position'+(trades.length!==1?'s':'');
+  if(el('home-indices'))el('home-indices').innerHTML=INDICES.map(a=>assetCardHTML(a)).join('');
+  if(el('home-commodities'))el('home-commodities').innerHTML=COMMODITIES.map(a=>assetCardHTML(a)).join('');
+}
+
+function assetCardHTML(a){
+  const p=prices[a.id];const isUp=(p?.change??0)>=0;
+  return`<button style="display:flex;align-items:center;justify-content:space-between;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:10px 14px;margin:4px 0;width:100%;text-align:left;cursor:pointer;" onclick="goToDetail('${a.id}')">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:20px">${a.flag}</span>
+      <div><div style="font-size:13px;font-weight:700">${a.name}</div>
+      <div style="font-size:11px;color:#6b7280">${a.unit}</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      ${sparkSVG(p?.history,isUp?'#16a34a':'#dc2626')}
+      <div style="text-align:right"><div style="font-size:13px;font-weight:800">${fmt(p?.current)}</div>
+      <div style="font-size:11px;font-weight:600;color:${isUp?'#16a34a':'#dc2626'}">${isUp?'▲':'▼'} ${Math.abs(p?.change??0)}%</div></div>
+    </div>
+  </button>`;
+}
+
+function renderMarkets(){
+  const mkRow=a=>{
+    const p=prices[a.id];const isUp=(p?.change??0)>=0;
+    return`<button style="display:flex;align-items:center;width:100%;background:none;border:none;border-bottom:1px solid #f3f4f6;padding:12px 0;cursor:pointer;gap:12px" onclick="goToDetail('${a.id}')">
+      <span style="font-size:22px;min-width:30px">${a.flag}</span>
+      <div style="flex:1;text-align:left"><div style="font-size:14px;font-weight:700">${a.name}</div>
+      <div style="font-size:11px;color:#9ca3af">Settles ${a.close} · ${a.unit}</div></div>
+      ${sparkSVG(p?.history,isUp?'#16a34a':'#dc2626')}
+      <div style="text-align:right;min-width:70px"><div style="font-size:14px;font-weight:700">${fmt(p?.current)}</div>
+      <div style="font-size:12px;font-weight:600;color:${isUp?'#16a34a':'#dc2626'}">${isUp?'▲':'▼'} ${Math.abs(p?.change??0)}%</div></div>
+    </button>`;
+  };
+  const mi=document.getElementById('markets-indices');
+  const mc=document.getElementById('markets-commodities');
+  if(mi)mi.innerHTML=INDICES.map(mkRow).join('');
+  if(mc)mc.innerHTML=COMMODITIES.map(mkRow).join('');
+}
+
+function renderDetail(assetId){
+  const a=ALL.find(x=>x.id===assetId);
+  const p=prices[assetId];const isUp=(p?.change??0)>=0;
+  const pnl=balances[assetId]-INITIAL;
+  const el=id=>document.getElementById(id);
+  if(el('d-flag'))el('d-flag').textContent=a?.flag||'';
+  if(el('d-name'))el('d-name').textContent=a?.name||'';
+  if(el('d-meta'))el('d-meta').textContent=(a?.unit||'')+' · Settles '+getSettlementLabel(a);
+  if(el('d-balance'))el('d-balance').textContent=fmtCcy(balances[assetId]);
+  if(el('d-pnl')){el('d-pnl').textContent=(pnl>=0?'+':'')+fmtCcy(pnl);el('d-pnl').style.color=pnlColor(pnl);}
+  if(el('d-price'))el('d-price').textContent=fmt(p?.current);
+  if(el('d-change')){el('d-change').textContent=(isUp?'▲':'▼')+' '+Math.abs(p?.change??0)+'%';el('d-change').style.color=isUp?'#16a34a':'#dc2626';}
+  if(el('d-chart'))el('d-chart').innerHTML=chartSVG(p?.history);
+  if(el('d-tenday'))el('d-tenday').innerHTML=tenDayHTML(p?.history);
+  if(el('d-trade-btn')){el('d-trade-btn').onclick=()=>goToTradeForm(assetId);el('d-trade-btn').textContent='Trade '+a?.name;}
+}
+
+// ── Dynamic Odds Generation ────────────────────────────────────────────────────
+let currentOdds={up:1.75,down:1.75}; // profit multiplier per $1 staked
+
+function calculateVolatility(history){
+  if(!history||history.length<2)return 0.01;
+  const prices5=history.slice(-5).map(h=>h.price);
+  const min=Math.min(...prices5),max=Math.max(...prices5);
+  const avg=prices5.reduce((s,p)=>s+p,0)/prices5.length;
+  return avg>0?(max-min)/avg:0.01; // volatility as % range over 5 days
+}
+
+function calculateMomentum(history){
+  if(!history||history.length<2)return 0;
+  const prices5=history.slice(-5).map(h=>h.price);
+  const first=prices5[0],last=prices5[prices5.length-1];
+  return first>0?(last-first)/first:0; // positive = upward momentum, negative = downward
+}
+
+function generateOdds(assetId){
+  const hist=prices[assetId]?.history;
+  const volatility=calculateVolatility(hist); // e.g. 0.01 to 0.08 typical range
+  const momentum=calculateMomentum(hist); // e.g. -0.05 to +0.05 typical range
+
+  // Base multiplier scales with volatility: low vol ≈ 1.3x, high vol ≈ 2.2x
+  // Clamp volatility into a sane range first
+  const v=Math.min(Math.max(volatility,0.005),0.10);
+  const base=1.3+((v-0.005)/(0.10-0.005))*(2.2-1.3);
+
+  // Momentum skews UP vs DOWN: strong upward momentum makes "UP" the "expected" continuation,
+  // so continuing the trend pays slightly LESS (more people would guess it), reversing pays MORE.
+  const skew=Math.min(Math.max(momentum*4,-0.35),0.35); // clamp skew
+
+  let upMult=base-skew;   // if momentum positive (uptrend), UP pays less, DOWN pays more
+  let downMult=base+skew;
+
+  // Keep within reasonable bounds similar to fractional odds 3/4 (1.75x) .. 11/8 (2.375x) territory
+  upMult=Math.min(Math.max(upMult,1.4),2.6);
+  downMult=Math.min(Math.max(downMult,1.4),2.6);
+
+  return{up:parseFloat(upMult.toFixed(2)),down:parseFloat(downMult.toFixed(2))};
+}
+
+function multiplierToFraction(mult){
+  // Converts a decimal multiplier (e.g. 1.75) to a simple fractional odds display (e.g. 3/4)
+  const profitPer1=mult-1; // profit portion per $1 staked
+  // Find a simple fraction approximation
+  let bestNum=1,bestDen=1,bestDiff=Infinity;
+  for(let den=1;den<=12;den++){
+    const num=Math.round(profitPer1*den);
+    if(num<=0)continue;
+    const diff=Math.abs((num/den)-profitPer1);
+    if(diff<bestDiff){bestDiff=diff;bestNum=num;bestDen=den;}
+  }
+  return`${bestDen}/${bestNum}`; // "stake/profit" e.g. 4/7
+}
+
+
+function populateTradeForm(assetId){
+  const a=ALL.find(x=>x.id===assetId);
+  const p=prices[assetId];const isUp=(p?.change??0)>=0;
+  const bal=balances[assetId];
+  const el=id=>document.getElementById(id);
+
+  // Generate fresh odds for this trade
+  currentOdds=generateOdds(assetId);
+
+  if(el('tf-flag'))el('tf-flag').textContent=a?.flag||'';
+  if(el('tf-name'))el('tf-name').textContent=a?.name||'';
+  if(el('tf-meta'))el('tf-meta').textContent=(a?.unit||'')+' · Settles '+getSettlementLabel(a);
+  if(el('tf-balance'))el('tf-balance').textContent=fmtCcy(bal);
+  if(el('tf-price'))el('tf-price').textContent=fmt(p?.current);
+  if(el('tf-change')){el('tf-change').textContent=(isUp?'▲':'▼')+' '+Math.abs(p?.change??0)+'%';el('tf-change').style.color=isUp?'#16a34a':'#dc2626';}
+  if(el('tf-unit-label'))el('tf-unit-label').textContent=a?.unit||'Units';
+  if(el('tf-max'))el('tf-max').textContent='Max stake: '+fmtCcy(bal);
+  if(el('units-display'))el('units-display').textContent='1';
+  if(el('stake-display'))el('stake-display').textContent='$0';
+  if(el('tf-cost'))el('tf-cost').textContent='$0.00';
+  if(el('tf-after'))el('tf-after').textContent=fmtCcy(bal);
+  if(el('tf-win-up'))el('tf-win-up').textContent='+$0.00';
+  if(el('tf-win-down'))el('tf-win-down').textContent='+$0.00';
+  if(el('tf-loss'))el('tf-loss').textContent='-$0.00';
+  if(el('odds-up'))el('odds-up').textContent=multiplierToFraction(currentOdds.up);
+  if(el('odds-down'))el('odds-down').textContent=multiplierToFraction(currentOdds.down);
+  if(el('btn-up'))el('btn-up').className='dir-btn up';
+  if(el('btn-down'))el('btn-down').className='dir-btn down';
+  if(el('tf-submit')){el('tf-submit').disabled=true;el('tf-submit').textContent='Complete all fields';}
+}
+
+function renderPositions(){
+  const el=id=>document.getElementById(id);
+  if(!trades.length){
+    if(el('pos-count'))el('pos-count').textContent='';
+    if(el('pos-list'))el('pos-list').innerHTML=`<div style="padding:32px;text-align:center"><div style="font-size:40px;margin-bottom:12px">📂</div><div style="font-size:16px;font-weight:700;margin-bottom:6px">No open positions</div><div style="font-size:13px;color:#6b7280">Tap any asset on Home to trade.</div></div>`;
+    return;
+  }
+  if(el('pos-count'))el('pos-count').textContent=trades.length+' active trade'+(trades.length!==1?'s':'');
+  if(el('pos-list'))el('pos-list').innerHTML=trades.map(t=>{
+    const cur=prices[t.assetId]?.current??t.entryPrice;
+    const winning=t.direction==='UP'?cur>t.entryPrice:cur<t.entryPrice;
+    const diff=cur-t.entryPrice;
+    const pct=((Math.abs(diff)/t.entryPrice)*100).toFixed(2);
+    const a=ALL.find(x=>x.id===t.assetId);
+    const cost=t.stake*t.units;
+    return`<div class="trade-ticket ${winning?'win-ticket':'loss-ticket'}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div><div style="font-size:15px;font-weight:800">${a?.flag} ${t.assetName}</div>
+        <div style="font-size:12px;color:#6b7280">${t.units} ${t.unit} · Settles ${t.settleLabel}</div></div>
+        <span style="font-size:13px;font-weight:800;color:${t.direction==='UP'?'#16a34a':'#dc2626'};background:${t.direction==='UP'?'#dcfce7':'#fee2e2'};padding:2px 8px;border-radius:6px">${t.direction==='UP'?'▲ UP':'▼ DOWN'}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#374151;margin-bottom:6px">
+        <span>Entry: <strong>${fmt(t.entryPrice)}</strong></span>
+        <span>Now: <strong>${fmt(cur)}</strong></span>
+        <span style="color:${winning?'#16a34a':'#dc2626'}">${diff>0?'+':''}${fmt(diff)} (${pct}%)</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#374151;margin-bottom:6px">
+        <span>Stake: <strong>${fmtCcy(t.stake)}</strong></span>
+        <span>Units: <strong>${t.units}</strong></span>
+        <span>Cost: <strong>${fmtCcy(cost)}</strong></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#374151;margin-bottom:10px">
+        <span>Odds: <strong>${t.oddsFraction??'—'}</strong></span>
+        <span>Potential win: <strong style="color:#16a34a">${fmtCcy(t.potentialProfit??cost)}</strong></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:12px;color:#6b7280">ID: ${t.id}</span>
+        <button onclick="closeTrade(${t.id})" style="background:#000;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer">Close Trade</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistory(){
+  const sel=document.getElementById('perf-asset');
+  if(sel&&sel.options.length===0){
+    let html='<optgroup label="Indices">';
+    INDICES.forEach(a=>{html+=`<option value="${a.id}">${a.flag} ${a.name}</option>`;});
+    html+='</optgroup><optgroup label="Commodities">';
+    COMMODITIES.forEach(a=>{html+=`<option value="${a.id}">${a.flag} ${a.name}</option>`;});
+    html+='</optgroup>';
+    sel.innerHTML=html;
+  }
+  renderPerfResult();
+  const hl=document.getElementById('history-list');
+  if(!hl)return;
+  if(!history.length){hl.innerHTML=`<div style="text-align:center;color:#9ca3af;font-size:14px;padding:32px">No settled trades yet.</div>`;return;}
+  hl.innerHTML=history.map(t=>{
+    const a=ALL.find(x=>x.id===t.assetId);
+    const cost=t.stake*t.units;
+    return`<div style="border:1px solid ${t.status==='WIN'?'#bbf7d0':'#fecaca'};border-radius:10px;padding:12px;background:${t.status==='WIN'?'#f0fdf4':'#fef2f2'};margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-size:14px;font-weight:700">${a?.flag} ${t.assetName}</span>
+        <span style="font-size:13px;font-weight:800;color:${t.status==='WIN'?'#16a34a':'#dc2626'}">${t.status} ${t.pnl>=0?'+':''}${fmtCcy(t.pnl)}</span>
+      </div>
+      <div style="font-size:11px;color:#6b7280;display:flex;gap:10px;flex-wrap:wrap">
+        <span>${t.direction==='UP'?'▲ UP':'▼ DOWN'}</span>
+        <span>${t.units} ${t.unit}</span>
+        <span>Stake: ${fmtCcy(t.stake)}</span>
+        <span>Cost: ${fmtCcy(cost)}</span>
+        <span>Odds: ${t.oddsFraction??'—'}</span>
+        <span>${new Date(t.settledAt).toLocaleDateString('en-GB')}</span>
+        ${t.earlyClosed?'<span style="color:#f59e0b">Early close</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPerfResult(){
+  const el=document.getElementById('perf-result');
+  if(!el)return;
+  if(!perfResult){el.innerHTML='';return;}
+  const isProfit=perfResult.pnl>=0;
+  const assetName=ALL.find(a=>a.id===perfResult.assetId)?.name||'';
+  el.innerHTML=`<div style="margin-top:12px;padding:14px;border-radius:8px;border:2px solid ${isProfit?'#bbf7d0':'#fecaca'};background:${isProfit?'#f0fdf4':'#fef2f2'}">
+    <div style="font-size:12px;color:#6b7280;margin-bottom:10px;text-align:center">${assetName} · ${perfResult.count} trade${perfResult.count!==1?'s':''}</div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid ${isProfit?'#bbf7d0':'#fecaca'}">
+      <div style="text-align:center;flex:1">
+        <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Opening Balance</div>
+        <div style="font-size:14px;font-weight:700">${fmtCcy(perfResult.openingBalance)}</div>
+      </div>
+      <div style="text-align:center;flex:1">
+        <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Closing Balance</div>
+        <div style="font-size:14px;font-weight:700">${fmtCcy(perfResult.closingBalance)}</div>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:${isProfit?'#16a34a':'#dc2626'}">${isProfit?'✅ PROFIT':'❌ LOSS'}</div>
+      <div style="font-size:28px;font-weight:800;color:${isProfit?'#16a34a':'#dc2626'}">${isProfit?'+':''}${fmtCcy(perfResult.pnl)}</div>
+      <div style="font-size:16px;font-weight:700;color:${isProfit?'#16a34a':'#dc2626'}">${isProfit?'+':''}${perfResult.pct}%</div>
+    </div>
+  </div>`;
+}
+
+// ── Trade Form Controls ───────────────────────────────────────────────────────
+function updateCostDisplay(){
+  const cost=tradeStake*tradeUnits;
+  const bal=balances[currentTradeAsset]||0;
+  const el=id=>document.getElementById(id);
+  if(el('tf-cost'))el('tf-cost').textContent=fmtCcy(cost);
+  if(el('tf-after'))el('tf-after').textContent=fmtCcy(bal-cost);
+  // Both potential win figures update live regardless of direction selection
+  const winUp=cost*(currentOdds.up-1);
+  const winDown=cost*(currentOdds.down-1);
+  if(el('tf-win-up'))el('tf-win-up').textContent='+'+fmtCcy(winUp);
+  if(el('tf-win-down'))el('tf-win-down').textContent='+'+fmtCcy(winDown);
+  if(el('tf-loss'))el('tf-loss').textContent='-'+fmtCcy(cost);
+  updateTradeBtn();
+}
+
+function setDir(d){
+  tradeDirection=d;
+  const ub=document.getElementById('btn-up');
+  const db=document.getElementById('btn-down');
+  if(ub)ub.className='dir-btn up'+(d==='UP'?' sel':'');
+  if(db)db.className='dir-btn down'+(d==='DOWN'?' sel':'');
+  updateCostDisplay();
+}
+
+function changeUnits(delta){
+  let step;
+  if(tradeUnits>=1) step=0.25;
+  else if(tradeUnits>=0.1) step=0.1;
+  else step=0.01;
+  tradeUnits=Math.max(0.01,parseFloat((tradeUnits+(delta*step)).toFixed(2)));
+  const el=document.getElementById('units-display');
+  if(el)el.textContent=tradeUnits;
+  updateCostDisplay();
+}
+
+function setUnits(val){
+  tradeUnits=val;
+  const el=document.getElementById('units-display');
+  if(el)el.textContent=tradeUnits;
+  updateCostDisplay();
+}
+
+function changeStake(delta){
+  const bal=balances[currentTradeAsset]||0;
+  tradeStake=Math.max(0,Math.min(bal/tradeUnits,tradeStake+delta));
+  const el=document.getElementById('stake-display');
+  if(el)el.textContent=fmtCcy(tradeStake);
+  updateCostDisplay();
+}
+
+function setStake(val){
+  const bal=balances[currentTradeAsset]||0;
+  tradeStake=Math.min(val,bal/tradeUnits);
+  const el=document.getElementById('stake-display');
+  if(el)el.textContent=fmtCcy(tradeStake);
+  updateCostDisplay();
+}
+
+function updateTradeBtn(){
+  const btn=document.getElementById('tf-submit');
+  if(!btn)return;
+  const cost=tradeStake*tradeUnits;
+  const bal=balances[currentTradeAsset]||0;
+  const canSubmit=tradeDirection&&tradeStake>0&&cost<=bal&&tradeUnits>=0.01;
+  btn.disabled=!canSubmit;
+  if(canSubmit){
+    const mult=tradeDirection==='UP'?currentOdds.up:currentOdds.down;
+    const potential=cost*(mult-1);
+    btn.textContent=`Place ${tradeDirection} Trade · Win ${fmtCcy(potential)}`;
+  } else {
+    btn.textContent='Complete all fields';
+  }
+}
+
+function submitTrade(){
+  const assetId=currentTradeAsset;
+  const a=ALL.find(x=>x.id===assetId);
+  const cost=tradeStake*tradeUnits;
+  const bal=balances[assetId];
+  if(!tradeDirection||tradeStake<=0||tradeUnits<0.01||cost>bal)return;
+  const settleAt=getSettlementTime(a);
+  const mult=tradeDirection==='UP'?currentOdds.up:currentOdds.down;
+  const oddsFraction=multiplierToFraction(mult);
+  const potentialProfit=parseFloat((cost*(mult-1)).toFixed(2));
+  const trade={
+    id:Date.now(),
+    assetId,assetName:a.name,unit:a.unit,flag:a.flag,
+    direction:tradeDirection,
+    stake:tradeStake,
+    units:tradeUnits,
+    cost:cost,
+    oddsMultiplier:mult,
+    oddsFraction:oddsFraction,
+    potentialProfit:potentialProfit,
+    entryPrice:prices[assetId]?.current,
+    openedAt:Date.now(),
+    settleAt:settleAt,
+    settleLabel:getSettlementLabel(a)
+  };
+  trades.unshift(trade);
+  balances[assetId]=parseFloat((bal-cost).toFixed(2));
+  save('balances',balances);save('trades',trades);
+  showToast(`✅ Trade placed: ${a.name} ${tradeDirection} · Odds ${oddsFraction} · Cost ${fmtCcy(cost)}`);
+  // Show trade ticket
+  showTicket(trade);
+}
+
+function showTicket(trade){
+  const a=ALL.find(x=>x.id===trade.assetId);
+  const content=document.getElementById('ticket-content');
+  if(content){
+    content.innerHTML=`
+      <div class="neutral-ticket trade-ticket" style="margin-bottom:16px">
+        <div style="text-align:center;margin-bottom:12px">
+          <div style="font-size:32px;margin-bottom:4px">${trade.flag}</div>
+          <div style="font-size:18px;font-weight:800">${trade.assetName}</div>
+          <div style="font-size:13px;color:#6b7280">${trade.unit}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;margin-bottom:10px">
+          <div style="text-align:center;flex:1">
+            <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Direction</div>
+            <div style="font-size:16px;font-weight:800;color:${trade.direction==='UP'?'#16a34a':'#dc2626'}">${trade.direction==='UP'?'▲ UP':'▼ DOWN'}</div>
+          </div>
+          <div style="text-align:center;flex:1">
+            <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Entry Price</div>
+            <div style="font-size:16px;font-weight:800">${fmt(trade.entryPrice)}</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+          <div style="text-align:center;flex:1">
+            <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Units</div>
+            <div style="font-size:15px;font-weight:700">${trade.units}</div>
+          </div>
+          <div style="text-align:center;flex:1">
+            <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Stake</div>
+            <div style="font-size:15px;font-weight:700">${fmtCcy(trade.stake)}</div>
+          </div>
+          <div style="text-align:center;flex:1">
+            <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Cost</div>
+            <div style="font-size:15px;font-weight:700">${fmtCcy(trade.cost)}</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+          <div style="text-align:center;flex:1">
+            <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Odds</div>
+            <div style="font-size:15px;font-weight:700">${trade.oddsFraction??'—'}</div>
+          </div>
+          <div style="text-align:center;flex:1">
+            <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:4px">Potential Win</div>
+            <div style="font-size:15px;font-weight:700;color:#16a34a">${fmtCcy(trade.potentialProfit??trade.cost)}</div>
+          </div>
+        </div>
+        <div style="background:#f9fafb;border-radius:8px;padding:10px;text-align:center;margin-bottom:10px">
+          <div style="font-size:10px;color:#6b7280;text-transform:uppercase;margin-bottom:2px">Settles</div>
+          <div style="font-size:14px;font-weight:700">${trade.settleLabel}</div>
+        </div>
+        <button onclick="closeTrade(${trade.id})" style="width:100%;padding:12px 0;background:#dc2626;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px">
+          Close Trade (Lock in / Cut Loss)
+        </button>
+        <button onclick="showPage('positions')" style="width:100%;padding:12px 0;background:#000;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">
+          View All Positions
+        </button>
+      </div>`;
+  }
+  pageStack.push('ticket');
+  showPage('ticket',false);
+}
+
+// ── Close Trade ───────────────────────────────────────────────────────────────
+function closeTrade(id){
+  const idx=trades.findIndex(t=>t.id===id);
+  if(idx===-1)return;
+  const t=trades[idx];
+  const cur=prices[t.assetId]?.current??t.entryPrice;
+  const won=t.direction==='UP'?cur>t.entryPrice:cur<t.entryPrice;
+  // Binary payout: WIN = full potential profit from the odds, LOSE = lose the cost
+  const pnl=won?(t.potentialProfit??t.cost):-t.cost;
+  balances[t.assetId]=parseFloat((balances[t.assetId]+t.cost+pnl).toFixed(2));
+  history.unshift({...t,exitPrice:cur,pnl:parseFloat(pnl.toFixed(2)),settledAt:Date.now(),status:won?'WIN':'LOSS',earlyClosed:true});
+  trades.splice(idx,1);
+  save('balances',balances);save('trades',trades);save('history',history);
+  showToast(`${won?'✅ WIN':'❌ LOSS'}: ${t.assetName} → ${pnl>=0?'+':''}${fmtCcy(Math.abs(pnl))}`);
+  showPage('positions');
+}
+
+// ── End of Day Settlement ─────────────────────────────────────────────────────
+function checkSettlements(){
+  const now=Date.now();
+  let changed=false;
+  const remaining=[];
+  trades.forEach(t=>{
+    if(now>=t.settleAt){
+      const cur=prices[t.assetId]?.current??t.entryPrice;
+      const won=t.direction==='UP'?cur>t.entryPrice:cur<t.entryPrice;
+      // Binary payout: WIN = full potential profit from the odds, LOSE = lose the cost
+      const pnl=won?(t.potentialProfit??t.cost):-t.cost;
+      balances[t.assetId]=parseFloat((balances[t.assetId]+t.cost+pnl).toFixed(2));
+      history.unshift({...t,exitPrice:cur,pnl:parseFloat(pnl.toFixed(2)),settledAt:now,status:won?'WIN':'LOSS'});
+      showToast(`${won?'✅ WIN':'❌ LOSS'}: ${t.assetName} settled → ${pnl>=0?'+':''}${fmtCcy(Math.abs(pnl))}`);
+      changed=true;
+    } else remaining.push(t);
+  });
+  if(changed){
+    trades=remaining;
+    save('balances',balances);save('trades',trades);save('history',history);
+    if(currentPage==='positions')renderPositions();
+    if(currentPage==='home')renderHome();
+  }
+}
+
+// ── Performance ───────────────────────────────────────────────────────────────
+function calcPerf(){
+  const assetId=document.getElementById('perf-asset')?.value;
+  const from=new Date(document.getElementById('perf-from')?.value||'').getTime();
+  const to=new Date(document.getElementById('perf-to')?.value||'').getTime()+86400000;
+  if(!assetId||isNaN(from)||isNaN(to))return;
+  const filtered=history.filter(t=>t.assetId===assetId&&t.settledAt>=from&&t.settledAt<=to);
+  const pnl=filtered.reduce((s,t)=>s+t.pnl,0);
+  const closingBalance=balances[assetId];
+  const openingBalance=closingBalance-pnl;
+  const pct=openingBalance>0?((pnl/openingBalance)*100).toFixed(2):0;
+  perfResult={count:filtered.length,pnl,openingBalance,closingBalance,pct,assetId};
+  renderPerfResult();
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+function resetConfirm(){
+  if(confirm('Reset all balances and trade history? This cannot be undone.')){
+    balances=initBalances();trades=[];history=[];
+    save('balances',balances);save('trades',trades);save('history',history);
+    showToast('Platform reset — all balances restored to $1,000,000');
+    pageStack=['home'];
+    showPage('home',false);
+  }
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+document.getElementById('back-btn').addEventListener('click',goBack);
+loadData();
+initPrices();
+updateClock();
+setInterval(updateClock,1000);
+setInterval(fetchAllPrices,60000);
+setInterval(checkSettlements,60000);
+showPage('home',false);
+pageStack=['home'];
+</script>
+</body>
+</html>
